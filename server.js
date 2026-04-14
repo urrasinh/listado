@@ -12,6 +12,7 @@ const PORT = 3000;
 
 // Configuración de orígenes cruzados para que el frontend local pueda conectarse sin problemas
 app.use(cors());
+app.use(express.json());
 
 // Rutas de archivos
 const XML_URL = 'https://app.jumpseller.com/feed-builder/feed?store=d19498e1-e65a-48be-bc5d-3ec3e0e33854&feed=sairamFeed_2026&id=812&store_id=74524';
@@ -79,6 +80,8 @@ async function syncCatalog() {
                 const basePrice = Math.round(rawPrice + rawDiscount);
                 
                 processedCatalog.push({
+                    id: p.jumpseller_id || p.id || null,
+                    stock: stock,
                     name: p.name || 'Sin Nombre',
                     brand: p.brand || 'Desconocido',
                     category: category,
@@ -178,6 +181,140 @@ app.post('/api/sync', async (req, res) => {
     // Asíncrono: respondemos rápido al cliente que inició, y el proceso sigue en background
     res.json({ success: true, message: 'Extracción en proceso (Background) iniciada...' });
     syncCatalog();
+});
+
+// Helper: Obtener un customer_id base de la tienda para generar la orden que incluya shipping_address
+let fallbackCustomerId = null;
+async function getFallbackCustomer(login, token) {
+    if (fallbackCustomerId) return fallbackCustomerId;
+    return new Promise((resolve) => {
+        const https = require('https');
+        const options = {
+            hostname: 'api.jumpseller.com',
+            path: `/v1/customers.json?limit=50&login=${login}&authtoken=${token}`,
+            method: 'GET'
+        };
+        const req = https.request(options, (res) => {
+            let body = '';
+            res.on('data', chunk => body += chunk);
+            res.on('end', () => {
+                try {
+                    const parsed = JSON.parse(body);
+                    if (parsed && parsed.length > 0) {
+                        // Buscar uno que tenga shipping_addresses
+                        const validCustomer = parsed.find(item => item.customer && item.customer.shipping_addresses && item.customer.shipping_addresses.length > 0);
+                        if (validCustomer) {
+                            fallbackCustomerId = validCustomer.customer.id;
+                            resolve(fallbackCustomerId);
+                        } else {
+                            // En última instancia si ninguno tiene, usar el primero
+                            fallbackCustomerId = parsed[0].customer.id;
+                            resolve(fallbackCustomerId);
+                        }
+                    } else {
+                        resolve(null);
+                    }
+                } catch(e) { resolve(null); }
+            });
+        });
+        req.on('error', () => resolve(null));
+        req.end();
+    });
+}
+
+// Endpoint para crear orden en Jumpseller
+app.post('/api/checkout', async (req, res) => {
+    try {
+        const { cart, discount } = req.body; // cart should be [{id, qty}]
+
+        if (!cart || !Array.isArray(cart) || cart.length === 0) {
+            return res.status(400).json({ success: false, message: "El carrito está vacío o es inválido." });
+        }
+
+        const productsPayload = cart.map(item => ({
+            id: item.id,
+            qty: item.qty
+        }));
+
+        const JS_LOGIN = '4bc117fb38e1b926395e46356d20965c';
+        const JS_AUTH_TOKEN = 'ca4ffade75567f69a144718a62104383';
+
+        const customerId = await getFallbackCustomer(JS_LOGIN, JS_AUTH_TOKEN);
+        if (!customerId) {
+            return res.status(500).json({ success: false, message: "No se pudo conectar con la tienda para instanciar la sesión." });
+        }
+
+        const orderObj = {
+            status: "Pending Payment",
+            customer: { id: customerId },
+            shipping_address: { 
+                name: "Cliente", 
+                surname: "Cotizador", 
+                address: "Por completar", 
+                postal: "000000", 
+                city: "Santiago", 
+                region: "Metropolitana de Santiago",
+                country: "CL"
+            },
+            billing_address: { 
+                name: "Cliente", 
+                surname: "Cotizador", 
+                address: "Por completar", 
+                postal: "000000", 
+                city: "Santiago", 
+                region: "Metropolitana de Santiago",
+                country: "CL"
+            },
+            products: productsPayload
+        };
+        if (discount && discount > 0) {
+            orderObj.discount = discount;
+        }
+
+        const orderPayload = JSON.stringify({ order: orderObj });
+
+        const ObjectHttps = require('https');
+        const options = {
+            hostname: 'api.jumpseller.com',
+            path: `/v1/orders.json?login=${JS_LOGIN}&authtoken=${JS_AUTH_TOKEN}`,
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Content-Length': Buffer.byteLength(orderPayload)
+            }
+        };
+
+        const jsReq = ObjectHttps.request(options, (jsRes) => {
+            let body = '';
+            jsRes.on('data', chunk => body += chunk);
+            jsRes.on('end', () => {
+                try {
+                    const parsed = JSON.parse(body);
+                    if (jsRes.statusCode >= 200 && jsRes.statusCode < 300) {
+                        // FORCE checkout_url instead of duplicate_url to avoid cart accumulation
+                        return res.json({ success: true, checkout_url: parsed.order.checkout_url });
+                    } else {
+                        console.error("Jumpseller Error response:", body);
+                        return res.status(500).json({ success: false, message: "Error en pasarela de pagos, revise sus productos.", detail: parsed.message || 'Desconocido' });
+                    }
+                } catch (e) {
+                    return res.status(500).json({ success: false, message: "Respuesta inválida de Jumpseller." });
+                }
+            });
+        });
+
+        jsReq.on('error', (e) => {
+            console.error('Error contacting Jumpseller API:', e);
+            res.status(500).json({ success: false, message: "Error al contactar con Jumpseller." });
+        });
+
+        jsReq.write(orderPayload);
+        jsReq.end();
+
+    } catch (error) {
+        console.error("Checkout Error:", error);
+        res.status(500).json({ success: false, message: "Error interno procesando el checkout." });
+    }
 });
 
 // Información de estado
