@@ -1,0 +1,505 @@
+/* 
+ * Minimalist Dual-Theme CSS 
+ * Light Theme (Default)
+ */
+
+:root {
+    /* Superficies & Fondos */
+    --bg-main: #fcfcfd;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f3f4f6;
+
+    /* Textos */
+    --text-primary: #111827;
+    --text-muted: #6b7280;
+
+    /* Bordes y Estructura */
+    --border-color: #e5e7eb;
+    --border-radius: 8px;
+
+    /* Acentos */
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --discount-text: #059669;
+    /* Verde apacible */
+    --highlight-text: #d97706;
+    /* Ambar oscuro */
+
+    /* Sombras base planas */
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+
+    /* Setup General */
+    --font-stack: 'Inter', system-ui, sans-serif;
+}
+
+/* 
+ * Dark Theme Overrides
+ * Ajustado a "Super Dark / Minimalista" según petición.
+ */
+[data-theme="dark"] {
+    --bg-main: #000000;
+    --bg-surface: #000000;
+    /* Fondo de contenedores y tabla completamente oscuro */
+    --bg-subtle: #111111;
+    /* Ligerísimos acentos para las cabeceras */
+
+    --text-primary: #ffffff;
+    /* Contraste máximo */
+    --text-muted: #9ca3af;
+    /* Gris claro para mejor lectura en pantalla de alto contraste */
+
+    --border-color: #1a1a1a;
+    /* Borde ultra sutil que divide pero no interrumpe */
+
+    --accent: #e2e8f0;
+    --accent-hover: #ffffff;
+    --discount-text: #cf295b;
+    --highlight-text: #cf263c;
+
+    --shadow-sm: none;
+}
+
+/* ============================================================
+   Base Resets
+   ============================================================ */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: var(--font-stack);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.3s ease, color 0.3s ease;
+    min-height: 100vh;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+
+/* ============================================================
+   Layout
+   ============================================================ */
+.layout {
+    max-width: 1600px;
+    width: 98%;
+    /* Ancho ajustado para lectura y limpieza en pantallas grandes */
+    margin: 0 auto;
+    padding: 1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+/* ============================================================
+   Controles Superiores (Header & Toolbar)
+   ============================================================ */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1.5rem;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+#logo-light {
+    height: 30px;
+}
+
+#logo-dark {
+    height: 40px;
+}
+
+.title-container {
+    display: flex;
+    flex-direction: column;
+}
+
+.title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+}
+
+.subtitle {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.icon-button {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    border-radius: var(--border-radius);
+    width: 40px;
+    height: 40px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.icon-button:hover {
+    background: var(--bg-subtle);
+}
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.filters-container {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+/* Forms Minimalistas */
+.minimal-select {
+    appearance: none;
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 0.2rem 1.5rem 0.2rem 0.3rem;
+    font-family: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+    outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 16px;
+    min-width: 260px;
+    transition: border-color 0.2s;
+}
+
+[data-theme="dark"] .minimal-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+}
+
+.minimal-select:focus {
+    border-color: var(--accent);
+}
+
+.stats-group {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.badge {
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.outline-button {
+    background: transparent;
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 0.6rem 1.2rem;
+    border-radius: var(--border-radius);
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.outline-button:hover {
+    background: var(--bg-subtle);
+    border-color: var(--text-muted);
+}
+
+/* ============================================================
+   Data Container & Status states
+   ============================================================ */
+.data-container {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-sm);
+    min-height: 400px;
+    position: relative;
+    padding: 1.5rem;
+}
+
+.loader-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--bg-surface);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    border-radius: inherit;
+}
+
+.spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--border-color);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.error-banner {
+    position: absolute;
+    inset: 0;
+    background: var(--bg-surface);
+    z-index: 11;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ef4444;
+    /* Rojo fijo para error, visible en mbos temas */
+    font-weight: 500;
+}
+
+/* ============================================================
+   Grid.js Minimalist Theme Overrides
+   Hereda dinámicamente de nuestras variables CSS.
+   ============================================================ */
+.theme-mermaid.gridjs-wrapper {
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+.theme-mermaid .gridjs-table {
+    border: none;
+    width: 100%;
+}
+
+.theme-mermaid th.gridjs-th,
+.theme-mermaid td.gridjs-td {
+    background: var(--bg-surface);
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 0.15rem 0.4rem;
+    /* Ligero ajuste horizontal para que no quede demasiado aplastado a los lados */
+    font-size: 0.75rem;
+    transition: background 0.2s;
+}
+
+.theme-mermaid th.gridjs-th {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: var(--bg-surface);
+    /* Hacer que todo fluya unificado */
+    border-bottom: 2px solid var(--border-color);
+    /* Doble peso para separar el header de los datos */
+}
+
+/* Alineación profesional para Métricas / Numéricos */
+th[data-column-id="sku"],
+td[data-column-id="sku"],
+th[data-column-id="basePrice"],
+td[data-column-id="basePrice"],
+th[data-column-id="price7"],
+td[data-column-id="price7"],
+th[data-column-id="price10"],
+td[data-column-id="price10"] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    padding-right: 0.8rem;
+}
+
+.theme-mermaid th.gridjs-th:first-child {
+    border-top-left-radius: var(--border-radius);
+}
+
+.theme-mermaid th.gridjs-th:last-child {
+    border-top-right-radius: var(--border-radius);
+}
+
+.theme-mermaid .gridjs-th-sort:focus,
+.theme-mermaid .gridjs-th-sort:hover {
+    background: var(--bg-surface);
+}
+
+.theme-mermaid .gridjs-tr:hover td.gridjs-td {
+    background-color: var(--bg-subtle);
+    color: #ffffff;
+}
+
+.theme-mermaid .gridjs-search-input {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 0.6rem 1rem;
+    border-radius: var(--border-radius);
+    width: 100%;
+    max-width: 350px;
+    font-family: inherit;
+    font-size: 0.95rem;
+}
+
+.theme-mermaid .gridjs-search-input:focus {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.theme-mermaid .gridjs-footer {
+    border: none;
+    background: transparent;
+    padding: 1.5rem 0 0 0;
+    color: var(--text-muted);
+}
+
+.theme-mermaid .gridjs-pagination .gridjs-pages button {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.theme-mermaid .gridjs-pagination .gridjs-pages button:hover:not([disabled]) {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+}
+
+.theme-mermaid .gridjs-pagination .gridjs-pages button.gridjs-currentPage {
+    background: var(--text-primary);
+    color: var(--bg-surface);
+    border-color: var(--text-primary);
+}
+
+/* Celdas Específicas */
+.sku-code {
+    font-family: monospace;
+    font-size: 0.7rem; /* Reducción SKU */
+    color: var(--text-muted);
+    background: var(--bg-subtle);
+    padding: 0.15rem 0.3rem;
+    border-radius: 4px;
+}
+
+.val-discount {
+    color: var(--discount-text);
+    font-weight: 500;
+}
+
+.val-highlight {
+    color: var(--highlight-text);
+    font-weight: 500;
+}
+
+.brand-click {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.brand-click:hover {
+    color: var(--accent);
+}
+
+.eye-icon {
+    width: 14px;
+    height: 14px;
+    opacity: 0.4;
+}
+
+/* ============================================================
+   Image Modal Tooltip
+   ============================================================ */
+.image-tooltip {
+    position: fixed;
+    z-index: 9999;
+    width: 220px;
+    height: 220px;
+    background: #ffffff;
+    /* Modal de imagen idealmente blanco siempre para no alterar colores del prod */
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+    pointer-events: none;
+    transition: opacity 0.15s ease-in-out;
+}
+
+.image-tooltip.hidden {
+    opacity: 0;
+}
+
+.image-tooltip img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 8px;
+}
+
+@media (max-width: 768px) {
+    .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .header-right {
+        align-self: flex-end;
+    }
+
+    .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filters-container {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .minimal-select {
+        min-width: unset;
+        width: 100%;
+    }
+}

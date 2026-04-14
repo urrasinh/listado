@@ -1,353 +1,336 @@
+/**
+ * Sairam Frontend - Logic
+ * Minimalist Dual-Theme & Node.js API Consumer
+ */
+
+const API_URL = 'http://localhost:3000/api/products';
+const SYNC_URL = 'http://localhost:3000/api/sync';
+
+let allProducts = [];
+let gridInstance = null;
+
+// DOM
+const htmlRoot = document.documentElement;
+const themeToggleBtn = document.getElementById('theme-toggle');
+const sunIcon = document.querySelector('.sun-icon');
+const moonIcon = document.querySelector('.moon-icon');
+const logoLight = document.getElementById('logo-light');
+const logoDark = document.getElementById('logo-dark');
+
+const statusText = document.getElementById('status-text');
+const totalCount = document.getElementById('total-count');
+const categoryFilter = document.getElementById('category-filter');
+const brandFilter = document.getElementById('brand-filter');
+const btnSync = document.getElementById('btn-sync');
+
+const gridMount = document.getElementById('grid-mount');
+const loader = document.getElementById('loader');
+const errorBanner = document.getElementById('error-message');
+const errorText = document.getElementById('error-text');
+
+const imageTooltip = document.getElementById('image-tooltip');
+const tooltipImg = document.getElementById('tooltip-img');
+
+// Follow Cursor Logic
+document.addEventListener('mousemove', (e) => {
+    if (!imageTooltip.classList.contains('hidden')) {
+        const x = e.clientX + 15;
+        const y = e.clientY - 230; 
+        imageTooltip.style.left = `${x}px`;
+        imageTooltip.style.top = `${y < 10 ? 10 : y}px`;
+    }
+});
+
+/**
+ * 1. Inicialización Principal
+ */
 document.addEventListener('DOMContentLoaded', () => {
-    
-    // THEME HANDLING
-    const themeBtn = document.getElementById('theme-toggle');
-    const iconSun = themeBtn.querySelector('.icon-sun');
-    const iconMoon = themeBtn.querySelector('.icon-moon');
-    
-    const logoLight = document.getElementById('logo-light');
-    const logoDark = document.getElementById('logo-dark');
+    initTheme();
+    fetchCatalog();
 
-    // Check saved theme or system preference
+    btnSync.addEventListener('click', forceSync);
+    
+    categoryFilter.addEventListener('change', applyFilters);
+    brandFilter.addEventListener('change', applyFilters);
+});
+
+/**
+ * 2. Theme Management (Light/Dark)
+ */
+function initTheme() {
     const savedTheme = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     
-    if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-        document.body.classList.add('dark-theme');
-        iconSun.style.display = 'none';
-        iconMoon.style.display = 'block';
-        if (logoLight) logoLight.classList.add('hidden-logo');
-        if (logoDark) logoDark.classList.remove('hidden-logo');
-    }
+    const targetTheme = savedTheme || (systemPrefersDark ? 'dark' : 'light');
+    setTheme(targetTheme);
 
-    themeBtn.addEventListener('click', () => {
-        document.body.classList.toggle('dark-theme');
-        const isDark = document.body.classList.contains('dark-theme');
-        localStorage.setItem('theme', isDark ? 'dark' : 'light');
-        
-        iconSun.style.display = isDark ? 'none' : 'block';
-        iconMoon.style.display = isDark ? 'block' : 'none';
-        
-        if (isDark) {
-            if (logoLight) logoLight.classList.add('hidden-logo');
-            if (logoDark) logoDark.classList.remove('hidden-logo');
-        } else {
-            if (logoLight) logoLight.classList.remove('hidden-logo');
-            if (logoDark) logoDark.classList.add('hidden-logo');
-        }
+    themeToggleBtn.addEventListener('click', () => {
+        const currentTheme = htmlRoot.getAttribute('data-theme');
+        setTheme(currentTheme === 'light' ? 'dark' : 'light');
     });
+}
 
+function setTheme(theme) {
+    htmlRoot.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
 
-    // DATA HANDLING
-    const API_URL = 'http://localhost:3000/api/products';
-
-    const overlay = document.getElementById('loading-overlay');
-    const statusDot = document.querySelector('.status-dot');
-    const statusText = document.getElementById('sync-status');
-    const errorContainer = document.getElementById('error-message');
-    const modal = document.getElementById('hover-image-modal');
-    const modalImg = document.getElementById('hover-image');
-    
-    let gridInstance = null;
-    let allProducts = [];
-
-    function formatCLP(number) {
-        return new Intl.NumberFormat('es-CL', {
-            style: 'currency',
-            currency: 'CLP',
-            maximumFractionDigits: 0
-        }).format(number);
+    if (theme === 'dark') {
+        sunIcon.classList.remove('hidden');
+        moonIcon.classList.add('hidden');
+        logoLight.classList.add('hidden');
+        logoDark.classList.remove('hidden');
+    } else {
+        sunIcon.classList.add('hidden');
+        moonIcon.classList.remove('hidden');
+        logoLight.classList.remove('hidden');
+        logoDark.classList.add('hidden');
     }
+}
 
-    function setStatus(state, message) {
-        statusText.textContent = message;
-        statusDot.className = 'status-dot'; // reset
-        if (state === 'active') statusDot.classList.add('active');
-        if (state === 'error') statusDot.classList.add('error');
-    }
+/**
+ * 3. Networking API
+ */
+async function fetchCatalog() {
+    showLoader('Obteniendo catálogo Sairam...');
+    hideError();
 
-    function showError(msg) {
-        errorContainer.textContent = msg;
-        errorContainer.style.display = 'block';
-        setStatus('error', 'Error en la sincronización');
-        overlay.style.display = 'none';
-        
-        // Add a retry instruction
-        if(!gridInstance && !errorContainer.innerHTML.includes("Refrescar")) {
-            errorContainer.innerHTML += `<br><br><button onclick="location.reload()" style="padding: 5px 15px; cursor: pointer; border-radius: 4px; border: 1px solid currentColor; background: transparent; color: inherit;">Refrescar la página</button>`;
-        }
-    }
+    try {
+        const response = await fetch(API_URL);
+        const json = await response.json();
 
-    // Modal Follow logic
-    document.addEventListener('mousemove', (e) => {
-        if (!modal.classList.contains('hidden')) {
-            // Position exactly top-right: 15px right of cursor, and subtracting the modal's full height (approx 215px to be safe with borders) from the Y coordinate.
-            const x = e.clientX + 15;
-            const y = e.clientY - 225; // modal height 200px + padding/border + offset
-            
-            // Boundary checks
-            const finalY = y < 10 ? 10 : y; // don't go above window
-            
-            modal.style.left = `${x}px`;
-            modal.style.top = `${finalY}px`;
-        }
-    });
-
-    function renderTable() {
-        if (gridInstance) {
-            gridInstance.destroy();
-        }
-        
-        // Hide overlay once rendering starts
-        overlay.style.opacity = '0';
-        setTimeout(() => overlay.style.display = 'none', 400);
-
-        const eyeIconSvg = `<svg class="eye-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
-
-        gridInstance = new gridjs.Grid({
-            columns: [
-                { 
-                    name: 'Marca', 
-                    id: 'brand',
-                    formatter: (cell, row) => {
-                        const imgUrl = row.cells[6].data; // Access hidden column index 6
-                        return gridjs.html(`<span class="brand-cell" data-image="${imgUrl}">${cell} ${imgUrl ? eyeIconSvg : ''}</span>`);
-                    }
-                },
-                {
-                    name: 'Nombre',
-                    id: 'name',
-                    formatter: (cell) => gridjs.html(`<span>${cell}</span>`)
-                },
-                { 
-                    name: 'Code', 
-                    id: 'sku',
-                    formatter: (cell) => gridjs.html(`<span class="sku-cell">${cell}</span>`)
-                },
-                { 
-                    name: 'Base', 
-                    id: 'basePrice',
-                    formatter: (cell) => gridjs.html(`<span class="currency-cell">${formatCLP(cell)}</span>`)
-                },
-                { 
-                    name: '-7%', 
-                    id: 'price7',
-                    formatter: (cell) => gridjs.html(`<span class="currency-cell currency-discount">${formatCLP(cell)}</span>`)
-                },
-                { 
-                    name: '-10%', 
-                    id: 'price10',
-                    formatter: (cell) => gridjs.html(`<span class="currency-cell currency-discount">${formatCLP(cell)}</span>`)
-                },
-                {
-                    name: 'Image',
-                    id: 'image',
-                    hidden: true // Hidden column to hold image data (index 6)
-                }
-            ],
-            data: allProducts,
-            language: {
-                search: {
-                    placeholder: 'Buscar productos...'
-                },
-                pagination: {
-                    previous: 'Anterior',
-                    next: 'Siguiente',
-                    showing: 'Mostrando',
-                    results: () => 'resultados'
-                },
-                loading: 'Cargando...',
-                noRecordsFound: 'No se encontraron productos coincidentes',
-                error: 'Ocurrió un error al cargar los datos',
-            },
-            search: {
-                selector: (cell, rowIndex, cellIndex) => {
-                    // Search in brand, name and sku
-                    return (cellIndex === 0 || cellIndex === 1 || cellIndex === 2) ? cell : '';
-                }
-            },
-            sort: true,
-            pagination: false, // Explicitly disable pagination to load everything
-            language: {
-                search: { placeholder: 'Buscar productos...' },
-                loading: 'Cargando...',
-                noRecordsFound: 'No se encontraron resultados de búsqueda'
-            }
-        });
-
-        gridInstance.render(document.getElementById("table-container"));
-
-        // Attach event delegation for the hover effect using standard JS DOM
-        // grid.js dynamically redraws elements on search/sort, so we attach to container
-        const tableContainer = document.getElementById("table-container");
-        
-        tableContainer.addEventListener('mouseover', (e) => {
-            const tr = e.target.closest('tr.gridjs-tr');
-            if (!tr) return;
-
-            // Find the brand span with data-image
-            const brandSpan = tr.querySelector('.brand-cell');
-            if (brandSpan) {
-                const imgUrl = brandSpan.getAttribute('data-image');
-                if (imgUrl && imgUrl.trim() !== '') {
-                    modalImg.src = imgUrl;
-                    modal.classList.remove('hidden');
-                }
-            }
-        });
-
-        tableContainer.addEventListener('mouseout', (e) => {
-            const tr = e.target.closest('tr.gridjs-tr');
-            if (tr) {
-                modal.classList.add('hidden');
-            }
-        });
-    }
-
-    function populateCategories() {
-        const categorySelect = document.getElementById('category-filter');
-        // Clear existing options except first
-        while (categorySelect.options.length > 1) {
-            categorySelect.remove(1);
-        }
-
-        const uniqueCategories = [...new Set(allProducts.map(p => p.category).filter(c => c && c.trim() !== ''))];
-        
-        // Jumpseller categories sometimes have multiple separated by comma, let's extract root levels if needed
-        // For simplicity, we filter unique exact strings or split by comma
-        let allValidCategories = new Set();
-        uniqueCategories.forEach(catGroup => {
-            catGroup.split(',').forEach(c => {
-                if (c.trim()) allValidCategories.add(c.trim());
-            });
-        });
-
-        const sortedCategories = Array.from(allValidCategories).sort();
-
-        sortedCategories.forEach(cat => {
-            const option = document.createElement('option');
-            option.value = cat;
-            option.textContent = cat;
-            categorySelect.appendChild(option);
-        });
-    }
-
-    // Category Filter Changed
-    document.getElementById('category-filter').addEventListener('change', (e) => {
-        const selectedCat = e.target.value.toLowerCase();
-        if (!selectedCat) {
-            gridInstance.updateConfig({ data: allProducts }).forceRender();
-            setStatus('active', `Mostrando ${allProducts.length} ítems`);
+        if (response.status === 503) {
+            // Se está parseando por primera vez en el server
+            showError('El sistema local está construyendo el caché inicial por primera vez. Aguarde 10 segundos y recargue.');
+            hideLoader();
             return;
         }
 
-        const filtered = allProducts.filter(p => {
-            if(!p.category) return false;
-            return p.category.toLowerCase().includes(selectedCat);
-        });
+        if (!response.ok || !json.success) {
+            throw new Error(json.message || json.error || 'Error del Servidor');
+        }
 
-        gridInstance.updateConfig({ data: filtered }).forceRender();
-        setStatus('active', `Mostrando ${filtered.length} ítems (Filtro: ${e.target.value})`);
+        allProducts = json.data || [];
+        
+        setupCategories(allProducts);
+        setupBrands(allProducts);
+        renderTable(allProducts);
+
+        const timeStr = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+        statusText.textContent = `Vínculo local estable. Última lectura: ${timeStr} 🟢`;
+        hideLoader();
+
+    } catch (error) {
+        console.error('Fetch Error:', error);
+        hideLoader();
+        showError(`No se pudo conectar a Node.js. Asegúrate que \`server.js\` corra en el puerto 3000.`);
+    }
+}
+
+async function forceSync() {
+    showLoader('Comandado actualización manual profunda...');
+    btnSync.disabled = true;
+    
+    try {
+        const res = await fetch(SYNC_URL, { method: 'POST' });
+        const json = await res.json();
+        
+        if (res.status === 429) {
+            alert('Aguarde. Ya hay un proceso de Parseo XML corriendo en el servidor.');
+        } else {
+            statusText.textContent = "Sincronización manual en curso en el servidor... (background)";
+            // Damos unos segundos y recargamos UI
+            setTimeout(() => {
+                fetchCatalog();
+                btnSync.disabled = false;
+            }, 6000);
+            return; 
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Fallo de red al solicitar sincronización.');
+    }
+    
+    btnSync.disabled = false;
+    hideLoader();
+}
+
+/**
+ * 4. Filtrado y Selectores
+ */
+function setupCategories(dataList) {
+    // Mantener la primera opción "Todas" y limpiar el resto
+    while (categoryFilter.options.length > 1) {
+        categoryFilter.remove(1);
+    }
+
+    const set = new Set();
+    dataList.forEach(p => {
+        if (p.category) {
+            p.category.split(',').forEach(c => set.add(c.trim()));
+        }
     });
 
-    // Clear Filters
-    document.getElementById('btn-clear-filters').addEventListener('click', () => {
-        const categorySelect = document.getElementById('category-filter');
-        if (categorySelect.value !== '') {
-            categorySelect.value = '';
-            gridInstance.updateConfig({ data: allProducts }).forceRender();
-            setStatus('active', `Mostrando ${allProducts.length} ítems`);
-            
-            // Clear grid.js search input if possible by dispatching input event
-            const searchInput = document.querySelector('.gridjs-search-input');
-            if (searchInput) {
-                searchInput.value = '';
-                searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    Array.from(set).sort().forEach(cat => {
+        if (cat) {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            categoryFilter.appendChild(opt);
+        }
+    });
+}
+
+function setupBrands(dataList) {
+    while (brandFilter.options.length > 1) {
+        brandFilter.remove(1);
+    }
+
+    const set = new Set();
+    dataList.forEach(p => {
+        if (p.brand && p.brand !== 'Desconocido') {
+            set.add(p.brand.trim());
+        }
+    });
+
+    Array.from(set).sort().forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        brandFilter.appendChild(opt);
+    });
+}
+
+function applyFilters() {
+    if (!gridInstance) return;
+
+    const catValue = categoryFilter.value;
+    const brandValue = brandFilter.value;
+
+    let filtered = allProducts;
+
+    if (catValue) {
+        filtered = filtered.filter(p => p.category && p.category.includes(catValue));
+    }
+    
+    if (brandValue) {
+        filtered = filtered.filter(p => p.brand && p.brand === brandValue);
+    }
+
+    totalCount.textContent = `${filtered.length} productos`;
+    gridInstance.updateConfig({ data: filtered }).forceRender();
+}
+
+/**
+ * 5. Grid.js
+ */
+function renderTable(dataList) {
+    totalCount.textContent = `${dataList.length} productos`;
+
+    const eyeSvg = `<svg class="eye-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+    const fmt = (num) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(num);
+
+    if (gridInstance) {
+        gridInstance.updateConfig({ data: dataList }).forceRender();
+        return;
+    }
+
+    gridInstance = new gridjs.Grid({
+        columns: [
+            { 
+                name: 'Marca', 
+                id: 'brand',
+                width: '14%',
+                formatter: (cell, row) => {
+                    const imgUrl = row.cells[6].data; 
+                    return gridjs.html(`<div class="brand-click" data-url="${imgUrl}">${cell} ${imgUrl ? eyeSvg : ''}</div>`);
+                }
+            },
+            {
+                name: 'Nombre',
+                id: 'name',
+                width: '45%'
+            },
+            { 
+                name: 'SKU', 
+                id: 'sku',
+                width: '11%',
+                formatter: (cell) => gridjs.html(`<span class="sku-code">${cell}</span>`)
+            },
+            { 
+                name: 'Precio Normal', 
+                id: 'basePrice',
+                width: '11%',
+                formatter: (cell) => gridjs.html(`<strong>${fmt(cell)}</strong>`)
+            },
+            { 
+                name: '-7%', 
+                id: 'price7',
+                width: '9%',
+                formatter: (cell) => gridjs.html(`<span class="val-highlight">${fmt(cell)}</span>`)
+            },
+            { 
+                name: '-10%', 
+                id: 'price10',
+                width: '10%',
+                formatter: (cell) => gridjs.html(`<span class="val-discount">${fmt(cell)}</span>`)
+            },
+            {
+                name: '_Img',
+                id: 'image',
+                hidden: true 
+            }
+        ],
+        data: dataList,
+        search: {
+            selector: (cell, rowIndex, cellIndex) => (cellIndex === 0 || cellIndex === 1 || cellIndex === 2) ? cell : ''
+        },
+        sort: true,
+        pagination: false,
+        language: {
+            search: { placeholder: '🔎 Buscar catálogo...' },
+            pagination: { previous: 'Prev', next: 'Sig', showing: 'Mstrando', results: () => 'ítems' },
+            noRecordsFound: 'No se filtraron resultados.',
+        }
+    });
+
+    gridInstance.render(gridMount);
+
+    // Event Delegation for tooltip
+    gridMount.addEventListener('mouseover', (e) => {
+        const item = e.target.closest('.brand-click');
+        if (item) {
+            const url = item.getAttribute('data-url');
+            if (url && url !== 'undefined') {
+                tooltipImg.src = url;
+                imageTooltip.classList.remove('hidden');
             }
         }
     });
 
-    function loadData(force = false) {
-        setStatus('active', force ? 'Actualizando catálogo...' : 'Conectando con el servidor...');
-        
-        const loadingOverlay = document.getElementById('loading-overlay');
-        loadingOverlay.classList.remove('hidden');
-        
-        const progressText = document.querySelector('.progress-text');
-        const progressPercent = document.getElementById('progress-percent');
-        const progressBar = document.querySelector('.progress-bar-fill');
-
-        const url = force ? API_URL + '?refresh=true' : API_URL;
-
-        fetch(url)
-            .then(res => res.json())
-            .then(data => {
-                if (data.error === 'syncing') {
-                    // Start SSE tracking
-                    progressBar.style.animation = 'none'; // precise % tracking
-                    progressBar.style.transition = 'width 0.2s linear';
-                    progressBar.style.left = '0';
-                    progressBar.style.right = 'auto';
-                    
-                    const evtSource = new EventSource('http://localhost:3000/api/sync-progress');
-                    
-                    evtSource.onmessage = (event) => {
-                        const state = JSON.parse(event.data);
-                        progressText.textContent = state.message;
-                        if (progressPercent) progressPercent.textContent = state.progress + '%';
-                        progressBar.style.width = state.progress + '%';
-                        
-                        if (state.step === 'idle' || state.step === 'error') {
-                            evtSource.close();
-                            if (state.step === 'idle') {
-                                setTimeout(() => loadData(false), 500); // Trigger final load
-                            } else {
-                                showError(state.message);
-                                loadingOverlay.classList.add('hidden');
-                            }
-                        }
-                    };
-                    return;
-                }
-
-                loadingOverlay.classList.add('hidden');
-                
-                if (data.success) {
-                    allProducts = data.data; // Server returns all without pagination
-                    populateCategories();
-                    
-                    const currentCategory = document.getElementById('category-filter').value;
-                    let displayData = allProducts;
-                    if (currentCategory) {
-                        displayData = allProducts.filter(p => p.category && p.category.toLowerCase().includes(currentCategory.toLowerCase()));
-                    }
-
-                    if (gridInstance) {
-                        gridInstance.updateConfig({ data: displayData }).forceRender();
-                    } else {
-                        renderTable();
-                    }
-                    
-                    const timestamp = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
-                    setStatus('active', `Sincronizado a las ${timestamp} (${displayData.length} ítems)`);
-                } else {
-                    showError(data.error || "Respuesta sin éxito");
-                }
-            })
-            .catch(err => {
-                loadingOverlay.classList.add('hidden');
-                console.error("Fetch error:", err);
-                showError("No se pudo conectar. Verifica que server.js esté corriendo (npm start) en http://localhost:3000.");
-            });
-    }
-
-    // Start process
-    loadData();
-
-    // Reload button explicitly
-    document.getElementById('btn-reload').addEventListener('click', () => {
-        overlay.style.display = 'flex';
-        overlay.style.opacity = '1';
-        setTimeout(() => loadData(true), 50);
+    gridMount.addEventListener('mouseout', (e) => {
+        if (e.target.closest('.gridjs-tr')) {
+            imageTooltip.classList.add('hidden');
+        }
     });
-});
+}
+
+/**
+ * Utilites UI
+ */
+function showLoader(text) {
+    loader.querySelector('p').textContent = text;
+    loader.classList.remove('hidden');
+}
+
+function hideLoader() {
+    loader.classList.add('hidden');
+}
+
+function showError(msg) {
+    errorText.textContent = msg;
+    errorBanner.classList.remove('hidden');
+}
+
+function hideError() {
+    errorBanner.classList.add('hidden');
+}

@@ -1,115 +1,89 @@
 <!DOCTYPE html>
-<html lang="es">
-
+<html lang="es" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sairam - Perfumería</title>
+    <title>Catálogo Sairam</title>
 
-    <!-- Google Fonts -->
+    <!-- Font: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
-    <!-- Grid.js CSS -->
+    <!-- Grid.js Base CSS -->
     <link href="https://cdn.jsdelivr.net/npm/gridjs/dist/theme/mermaid.min.css" rel="stylesheet" />
 
-    <!-- Custom Styles -->
-    <link rel="stylesheet" href="styles.css">
+    <!-- Estilos Minimalistas Claros/Oscuros -->
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-    <div class="app-container">
-        <header class="app-header">
-            <div class="header-content">
-                <div class="logo-container">
-                    <img id="logo-light"
-                        src="https://assets.jumpseller.com/store/sairam/themes/940125/settings/10eed066a96e7f06174f/negro_logo_sairam_2022.svg"
-                        alt="Sairam Logo" class="brand-logo" />
-                    <img id="logo-dark"
-                        src="https://assets.jumpseller.com/store/sairam/themes/940125/settings/2d814188db6bd5ba4914/-perfumeria-sairam-perfumes.svg"
-                        alt="Sairam Logo" class="brand-logo hidden-logo" />
-                </div>
-
-                <div class="controls-container">
-                    <!-- Theme Toggle -->
-                    <button class="theme-toggle" id="theme-toggle" title="Cambiar a modo oscuro"
-                        aria-label="Cambiar tema">
-                        <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="5"></circle>
-                            <line x1="12" y1="1" x2="12" y2="3"></line>
-                            <line x1="12" y1="21" x2="12" y2="23"></line>
-                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                            <line x1="1" y1="12" x2="3" y2="12"></line>
-                            <line x1="21" y1="12" x2="23" y2="12"></line>
-                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                        </svg>
-                        <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                        </svg>
-                    </button>
-                    <!-- Reload Button -->
-                    <button id="btn-reload" class="btn btn-icon" title="Forzar actualización">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                            <path d="M3 3v5h5" />
-                        </svg>
-                    </button>
+    <div class="layout">
+        <!-- Header Minimalista -->
+        <header class="header">
+            <div class="header-left">
+                <img id="logo-light" src="https://assets.jumpseller.com/store/sairam/themes/940125/settings/10eed066a96e7f06174f/negro_logo_sairam_2022.svg" alt="Sairam Logo" class="logo" />
+                <img id="logo-dark" src="https://assets.jumpseller.com/store/sairam/themes/940125/settings/2d814188db6bd5ba4914/-perfumeria-sairam-perfumes.svg" alt="Sairam Logo" class="logo hidden" />
+                <div class="title-container">
+                    <h1 class="title">Feed Sairam</h1>
+                    <p class="subtitle" id="status-text">Última actualización: Cargando...</p>
                 </div>
             </div>
-
-            <div class="status-indicator">
-                <span class="status-dot"></span>
-                <span id="sync-status">Inicializando...</span>
-            </div>
-
-            <div class="filters-panel">
-                <div class="filter-group">
-                    <label for="category-filter">Categoría:</label>
-                    <select id="category-filter" class="custom-select">
-                        <option value="">Todas las categorías</option>
-                    </select>
-                </div>
-                <button id="btn-clear-filters" class="btn-clear" title="Limpiar Filtros">Limpiar</button>
+            
+            <div class="header-right">
+                <button id="theme-toggle" class="icon-button" aria-label="Cambiar Tema" title="Alternar Modo Oscuro">
+                    <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    <svg class="moon-icon hidden" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
             </div>
         </header>
 
+        <!-- Barra de Herramientas Principal -->
         <main class="main-content">
-            <div class="table-wrapper">
-                <div id="loading-overlay" class="loading-overlay hidden">
-                    <div class="progress-info">
-                        <span class="progress-text">Sincronizando feed de Jumpseller...</span>
-                        <span id="progress-percent">0%</span>
+            <section class="toolbar">
+                <div class="filters-container">
+                    <div class="filter-group">
+                        <label for="category-filter" class="visually-hidden">Filtrar por categoría</label>
+                        <select id="category-filter" class="minimal-select">
+                            <option value="">Todas las categorías</option>
+                        </select>
                     </div>
-                    <div class="progress-bar-container">
-                        <div class="progress-bar-fill"></div>
+
+                    <div class="filter-group">
+                        <label for="brand-filter" class="visually-hidden">Filtrar por marca</label>
+                        <select id="brand-filter" class="minimal-select">
+                            <option value="">Todas las marcas</option>
+                        </select>
                     </div>
                 </div>
 
-                <div id="error-message" class="error-message"></div>
-                <div id="table-container"></div>
-            </div>
-        </main>
+                <div class="stats-group">
+                    <span class="badge" id="total-count">0 productos</span>
+                    <button id="btn-sync" class="outline-button">Sincronizar Manualmente</button>
+                </div>
+            </section>
 
-        <!-- Hover Image Modal -->
-        <div id="hover-image-modal" class="hover-image-modal hidden">
-            <div class="modal-content">
-                <img id="hover-image" src="" alt="Vista previa del producto" />
-            </div>
-        </div>
+            <!-- Contenedor Principal de la Tabla -->
+            <section class="data-container">
+                <div id="loader" class="loader-overlay hidden">
+                    <div class="spinner"></div>
+                    <p>Obteniendo datos del servidor...</p>
+                </div>
+
+                <div id="error-message" class="error-banner hidden">
+                    <p id="error-text">No se pudo cargar el catálogo.</p>
+                </div>
+
+                <div id="grid-mount"></div>
+            </section>
+        </main>
     </div>
 
-    <!-- Grid.js Script -->
+    <!-- Modal Flotante de Imagen -->
+    <div id="image-tooltip" class="image-tooltip hidden">
+        <img id="tooltip-img" src="" alt="Vista previa">
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/gridjs/dist/gridjs.umd.js"></script>
-    <!-- Main App Script -->
     <script src="script.js"></script>
 </body>
-
 </html>
